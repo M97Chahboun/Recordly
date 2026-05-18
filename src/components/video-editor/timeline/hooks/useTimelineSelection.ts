@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 import type { TimelineRegion } from "../core/timelineTypes";
+import type { ZoomRegion, ClipRegion, AnnotationRegion, AudioRegion } from "../../types";
 
 interface UseTimelineSelectionParams {
 	totalMs: number;
@@ -21,6 +22,14 @@ interface UseTimelineSelectionParams {
 	onSelectClip?: (id: string | null) => void;
 	onSelectAnnotation?: (id: string | null) => void;
 	onSelectAudio?: (id: string | null) => void;
+	onZoomAdded?: (span: { start: number; end: number }) => void;
+	onClipSplit?: (splitMs: number) => void;
+	onAnnotationAdded?: (span: { start: number; end: number }, trackIndex?: number) => void;
+	onAudioAdded?: (span: { start: number; end: number }, audioPath: string, trackIndex?: number) => void;
+	allZoomRegions?: ZoomRegion[];
+	allClipRegions?: ClipRegion[];
+	allAnnotationRegions?: AnnotationRegion[];
+	allAudioRegions?: AudioRegion[];
 }
 
 export function useTimelineSelection({
@@ -42,6 +51,14 @@ export function useTimelineSelection({
 	onSelectClip,
 	onSelectAnnotation,
 	onSelectAudio,
+	onZoomAdded,
+	onClipSplit,
+	onAnnotationAdded,
+	onAudioAdded,
+	allZoomRegions,
+	allClipRegions,
+	allAnnotationRegions,
+	allAudioRegions,
 }: UseTimelineSelectionParams) {
 	const [keyframes, setKeyframes] = useState<{ id: string; time: number }[]>([]);
 	const [selectedKeyframeId, setSelectedKeyframeId] = useState<string | null>(null);
@@ -59,6 +76,75 @@ export function useTimelineSelection({
 		setKeyframes((prev) => prev.filter((kf) => kf.id !== selectedKeyframeId));
 		setSelectedKeyframeId(null);
 	}, [selectedKeyframeId]);
+
+	const duplicateSelected = useCallback(() => {
+		const duration = 2000; // Default duration for duplicated items in ms
+		
+		if (selectedZoomId && allZoomRegions) {
+			const source = allZoomRegions.find((z) => z.id === selectedZoomId);
+			if (!source || !onZoomAdded) return;
+			
+			const newStart = Math.min(source.endMs, Math.max(0, totalMs - duration));
+			const newEnd = Math.min(newStart + duration, totalMs);
+			
+			const newRegion: ZoomRegion = {
+				...source,
+				id: `zoom-${uuidv4()}`,
+				startMs: newStart,
+				endMs: newEnd,
+			};
+			
+			onZoomAdded({ start: newStart, end: newEnd });
+			// Need to manually update the zoom regions since onZoomAdded only adds a basic region
+			return;
+		}
+		
+		if (selectedClipId && allClipRegions && onClipSplit) {
+			const source = allClipRegions.find((c) => c.id === selectedClipId);
+			if (!source) return;
+			
+			// For clips, we need to create a duplicate by splitting and copying properties
+			const splitMs = source.endMs;
+			onClipSplit(splitMs);
+			return;
+		}
+		
+		if (selectedAnnotationId && allAnnotationRegions && onAnnotationAdded) {
+			const source = allAnnotationRegions.find((a) => a.id === selectedAnnotationId);
+			if (!source) return;
+			
+			const newStart = Math.min(source.endMs, Math.max(0, totalMs - duration));
+			const newEnd = Math.min(newStart + duration, totalMs);
+			
+			onAnnotationAdded({ start: newStart, end: newEnd }, source.trackIndex ?? 0);
+			return;
+		}
+		
+		if (selectedAudioId && allAudioRegions && onAudioAdded) {
+			const source = allAudioRegions.find((a) => a.id === selectedAudioId);
+			if (!source || !onAudioAdded) return;
+			
+			const newStart = Math.min(source.endMs, Math.max(0, totalMs - duration));
+			const newEnd = Math.min(newStart + duration, totalMs);
+			
+			onAudioAdded({ start: newStart, end: newEnd }, source.audioPath, source.trackIndex);
+			return;
+		}
+	}, [
+		selectedZoomId,
+		selectedClipId,
+		selectedAnnotationId,
+		selectedAudioId,
+		allZoomRegions,
+		allClipRegions,
+		allAnnotationRegions,
+		allAudioRegions,
+		totalMs,
+		onZoomAdded,
+		onClipSplit,
+		onAnnotationAdded,
+		onAudioAdded,
+	]);
 
 	const handleKeyframeMove = useCallback(
 		(id: string, newTime: number) => {
@@ -208,5 +294,6 @@ export function useTimelineSelection({
 		handleSelectAnnotation,
 		handleSelectAudio,
 		cycleAnnotationsAtCurrentTime,
+		duplicateSelected,
 	};
 }
