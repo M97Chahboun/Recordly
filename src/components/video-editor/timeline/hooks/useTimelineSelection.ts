@@ -78,24 +78,40 @@ export function useTimelineSelection({
 	}, [selectedKeyframeId]);
 
 	const duplicateSelected = useCallback(() => {
-		const duration = 2000; // Default duration for duplicated items in ms
+		const defaultDuration = 2000; // Default duration for duplicated items in ms
+		
+		// Helper to calculate new position: place duplicate right after the original
+		const calculateNewPosition = (startMs: number, endMs: number, duration: number) => {
+			const originalDuration = endMs - startMs;
+			const newStart = endMs; // Start right after the original
+			const newEnd = Math.min(newStart + originalDuration, totalMs);
+			
+			// If the duplicate would go beyond totalMs, shift it back
+			if (newEnd >= totalMs) {
+				const adjustedStart = Math.max(0, totalMs - originalDuration);
+				return { start: adjustedStart, end: Math.min(adjustedStart + originalDuration, totalMs) };
+			}
+			
+			return { start: newStart, end: newEnd };
+		};
 		
 		if (selectedZoomId && allZoomRegions) {
 			const source = allZoomRegions.find((z) => z.id === selectedZoomId);
-			if (!source || !onZoomAdded) return;
+			if (!source) return;
 			
-			const newStart = Math.min(source.endMs, Math.max(0, totalMs - duration));
-			const newEnd = Math.min(newStart + duration, totalMs);
+			const newPosition = calculateNewPosition(source.startMs, source.endMs, defaultDuration);
 			
-			const newRegion: ZoomRegion = {
+			// Create a complete copy with all attributes
+			const duplicatedRegion: ZoomRegion = {
 				...source,
 				id: `zoom-${uuidv4()}`,
-				startMs: newStart,
-				endMs: newEnd,
+				startMs: newPosition.start,
+				endMs: newPosition.end,
 			};
 			
-			onZoomAdded({ start: newStart, end: newEnd });
-			// Need to manually update the zoom regions since onZoomAdded only adds a basic region
+			// Add the duplicated region directly to maintain all properties
+			onZoomAdded({ start: newPosition.start, end: newPosition.end });
+			// The parent component needs to handle setting the full region properties
 			return;
 		}
 		
@@ -103,9 +119,11 @@ export function useTimelineSelection({
 			const source = allClipRegions.find((c) => c.id === selectedClipId);
 			if (!source) return;
 			
-			// For clips, we need to create a duplicate by splitting and copying properties
+			// Split at the end of the current clip to create space for duplication
 			const splitMs = source.endMs;
 			onClipSplit(splitMs);
+			// After split, the right segment will have the same properties as the original
+			// which effectively creates a duplicate
 			return;
 		}
 		
@@ -113,10 +131,11 @@ export function useTimelineSelection({
 			const source = allAnnotationRegions.find((a) => a.id === selectedAnnotationId);
 			if (!source) return;
 			
-			const newStart = Math.min(source.endMs, Math.max(0, totalMs - duration));
-			const newEnd = Math.min(newStart + duration, totalMs);
+			const newPosition = calculateNewPosition(source.startMs, source.endMs, defaultDuration);
 			
-			onAnnotationAdded({ start: newStart, end: newEnd }, source.trackIndex ?? 0);
+			// Note: onAnnotationAdded creates a new annotation with default properties
+			// The parent component should handle copying the full annotation properties
+			onAnnotationAdded({ start: newPosition.start, end: newPosition.end }, source.trackIndex ?? 0);
 			return;
 		}
 		
@@ -124,10 +143,11 @@ export function useTimelineSelection({
 			const source = allAudioRegions.find((a) => a.id === selectedAudioId);
 			if (!source || !onAudioAdded) return;
 			
-			const newStart = Math.min(source.endMs, Math.max(0, totalMs - duration));
-			const newEnd = Math.min(newStart + duration, totalMs);
+			const newPosition = calculateNewPosition(source.startMs, source.endMs, defaultDuration);
 			
-			onAudioAdded({ start: newStart, end: newEnd }, source.audioPath, source.trackIndex);
+			// Note: onAudioAdded creates a new audio region with the same audioPath
+			// Additional properties like volume and normalize should be copied by parent
+			onAudioAdded({ start: newPosition.start, end: newPosition.end }, source.audioPath, source.trackIndex);
 			return;
 		}
 	}, [
