@@ -27,6 +27,7 @@ interface UseTimelineKeyboardShortcutsParams {
 	deleteSelectedClip: () => void;
 	deleteSelectedAnnotation: () => void;
 	deleteSelectedAudio: () => void;
+	duplicateSelected: () => void;
 	cycleAnnotationsAtCurrentTime: (backward?: boolean) => boolean;
 }
 
@@ -54,6 +55,7 @@ export function useTimelineKeyboardShortcuts({
 	deleteSelectedClip,
 	deleteSelectedAnnotation,
 	deleteSelectedAudio,
+	duplicateSelected,
 	cycleAnnotationsAtCurrentTime,
 }: UseTimelineKeyboardShortcutsParams) {
 	useEffect(() => {
@@ -87,6 +89,10 @@ export function useTimelineKeyboardShortcuts({
 			if (matchesShortcut(e, keyShortcuts.splitClip, isMac)) handleSplitClip();
 			if (matchesShortcut(e, keyShortcuts.addAnnotation, isMac)) {
 				handleAddAnnotation();
+			}
+
+			if (matchesShortcut(e, keyShortcuts.duplicateSelected, isMac)) {
+				duplicateSelected();
 			}
 
 			if (e.key === "Tab" && annotationCount > 0) {
@@ -139,6 +145,7 @@ export function useTimelineKeyboardShortcuts({
 		deleteSelectedClip,
 		deleteSelectedKeyframe,
 		deleteSelectedZoom,
+		duplicateSelected,
 		handleAddAnnotation,
 		handleAddZoom,
 		handleSplitClip,
