@@ -128,6 +128,7 @@ export function useTimelineEditorRuntime({
 		handleSelectAnnotation,
 		handleSelectAudio,
 		cycleAnnotationsAtCurrentTime,
+		duplicateSelected,
 	} = useTimelineSelection({
 		totalMs,
 		currentTimeMs,
@@ -147,6 +148,14 @@ export function useTimelineEditorRuntime({
 		onSelectClip,
 		onSelectAnnotation,
 		onSelectAudio,
+		onZoomAdded,
+		onClipSplit,
+		onAnnotationAdded,
+		onAudioAdded,
+		allZoomRegions: zoomRegions,
+		allClipRegions: clipRegions,
+		allAnnotationRegions: annotationRegions,
+		allAudioRegions: audioRegions,
 	});
 
 	useTimelineNormalization({
@@ -246,6 +255,7 @@ export function useTimelineEditorRuntime({
 		deleteSelectedClip,
 		deleteSelectedAnnotation,
 		deleteSelectedAudio,
+		duplicateSelected,
 		cycleAnnotationsAtCurrentTime,
 	});
 
