@@ -30,6 +30,10 @@ interface UseTimelineSelectionParams {
 	allClipRegions?: ClipRegion[];
 	allAnnotationRegions?: AnnotationRegion[];
 	allAudioRegions?: AudioRegion[];
+	onZoomAddedWithAttributes?: (region: ZoomRegion) => void;
+	onClipAdded?: (region: ClipRegion) => void;
+	onAnnotationAddedWithAttributes?: (region: AnnotationRegion) => void;
+	onAudioAddedWithAttributes?: (region: AudioRegion) => void;
 }
 
 export function useTimelineSelection({
@@ -59,6 +63,10 @@ export function useTimelineSelection({
 	allClipRegions,
 	allAnnotationRegions,
 	allAudioRegions,
+	onZoomAddedWithAttributes,
+	onClipAdded,
+	onAnnotationAddedWithAttributes,
+	onAudioAddedWithAttributes,
 }: UseTimelineSelectionParams) {
 	const [keyframes, setKeyframes] = useState<{ id: string; time: number }[]>([]);
 	const [selectedKeyframeId, setSelectedKeyframeId] = useState<string | null>(null);
@@ -82,7 +90,7 @@ export function useTimelineSelection({
 		
 		if (selectedZoomId && allZoomRegions) {
 			const source = allZoomRegions.find((z) => z.id === selectedZoomId);
-			if (!source || !onZoomAdded) return;
+			if (!source) return;
 			
 			const newStart = Math.min(source.endMs, Math.max(0, totalMs - duration));
 			const newEnd = Math.min(newStart + duration, totalMs);
@@ -94,40 +102,76 @@ export function useTimelineSelection({
 				endMs: newEnd,
 			};
 			
-			onZoomAdded({ start: newStart, end: newEnd });
-			// Need to manually update the zoom regions since onZoomAdded only adds a basic region
+			if (onZoomAddedWithAttributes) {
+				onZoomAddedWithAttributes(newRegion);
+			} else if (onZoomAdded) {
+				onZoomAdded({ start: newStart, end: newEnd });
+			}
 			return;
 		}
 		
-		if (selectedClipId && allClipRegions && onClipSplit) {
+		if (selectedClipId && allClipRegions) {
 			const source = allClipRegions.find((c) => c.id === selectedClipId);
 			if (!source) return;
 			
-			// For clips, we need to create a duplicate by splitting and copying properties
-			const splitMs = source.endMs;
-			onClipSplit(splitMs);
+			// For clips, duplicate by creating a new clip with the same attributes
+			const newStart = Math.min(source.endMs, Math.max(0, totalMs - (source.endMs - source.startMs)));
+			const newEnd = Math.min(newStart + (source.endMs - source.startMs), totalMs);
+			
+			const newRegion: ClipRegion = {
+				...source,
+				id: `clip-${uuidv4()}`,
+				startMs: newStart,
+				endMs: newEnd,
+			};
+			
+			if (onClipAdded) {
+				onClipAdded(newRegion);
+			}
 			return;
 		}
 		
-		if (selectedAnnotationId && allAnnotationRegions && onAnnotationAdded) {
+		if (selectedAnnotationId && allAnnotationRegions) {
 			const source = allAnnotationRegions.find((a) => a.id === selectedAnnotationId);
 			if (!source) return;
 			
 			const newStart = Math.min(source.endMs, Math.max(0, totalMs - duration));
 			const newEnd = Math.min(newStart + duration, totalMs);
 			
-			onAnnotationAdded({ start: newStart, end: newEnd }, source.trackIndex ?? 0);
+			const newRegion: AnnotationRegion = {
+				...source,
+				id: `annotation-${uuidv4()}`,
+				startMs: newStart,
+				endMs: newEnd,
+			};
+			
+			if (onAnnotationAddedWithAttributes) {
+				onAnnotationAddedWithAttributes(newRegion);
+			} else if (onAnnotationAdded) {
+				onAnnotationAdded({ start: newStart, end: newEnd }, source.trackIndex ?? 0);
+			}
 			return;
 		}
 		
-		if (selectedAudioId && allAudioRegions && onAudioAdded) {
+		if (selectedAudioId && allAudioRegions) {
 			const source = allAudioRegions.find((a) => a.id === selectedAudioId);
-			if (!source || !onAudioAdded) return;
+			if (!source) return;
 			
 			const newStart = Math.min(source.endMs, Math.max(0, totalMs - duration));
 			const newEnd = Math.min(newStart + duration, totalMs);
 			
-			onAudioAdded({ start: newStart, end: newEnd }, source.audioPath, source.trackIndex);
+			const newRegion: AudioRegion = {
+				...source,
+				id: `audio-${uuidv4()}`,
+				startMs: newStart,
+				endMs: newEnd,
+			};
+			
+			if (onAudioAddedWithAttributes) {
+				onAudioAddedWithAttributes(newRegion);
+			} else if (onAudioAdded) {
+				onAudioAdded({ start: newStart, end: newEnd }, source.audioPath, source.trackIndex);
+			}
 			return;
 		}
 	}, [
@@ -144,6 +188,10 @@ export function useTimelineSelection({
 		onClipSplit,
 		onAnnotationAdded,
 		onAudioAdded,
+		onZoomAddedWithAttributes,
+		onClipAdded,
+		onAnnotationAddedWithAttributes,
+		onAudioAddedWithAttributes,
 	]);
 
 	const handleKeyframeMove = useCallback(

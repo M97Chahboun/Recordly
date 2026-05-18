@@ -32,6 +32,7 @@ interface UseTimelineEditorRuntimeParams {
 	disableSuggestedZooms: boolean;
 	zoomRegions: ZoomRegion[];
 	onZoomAdded: (span: Span) => void;
+	onZoomAddedWithAttributes?: (region: ZoomRegion) => void;
 	onZoomSuggested?: (span: Span, focus: ZoomFocus) => void;
 	onZoomSpanChange: (id: string, span: Span) => void;
 	onZoomDelete: (id: string) => void;
@@ -41,12 +42,14 @@ interface UseTimelineEditorRuntimeParams {
 	onTrimSpanChange?: (id: string, span: Span) => void;
 	clipRegions: ClipRegion[];
 	onClipSplit?: (splitMs: number) => void;
+	onClipAdded?: (region: ClipRegion) => void;
 	onClipSpanChange?: (id: string, span: Span) => void;
 	onClipDelete?: (id: string) => void;
 	selectedClipId?: string | null;
 	onSelectClip?: (id: string | null) => void;
 	annotationRegions: AnnotationRegion[];
 	onAnnotationAdded?: (span: Span, trackIndex?: number) => void;
+	onAnnotationAddedWithAttributes?: (region: AnnotationRegion) => void;
 	onAnnotationSpanChange?: (id: string, span: Span, trackIndex?: number) => void;
 	onAnnotationDelete?: (id: string) => void;
 	selectedAnnotationId?: string | null;
@@ -55,6 +58,7 @@ interface UseTimelineEditorRuntimeParams {
 	onSpeedSpanChange?: (id: string, span: Span) => void;
 	audioRegions: AudioRegion[];
 	onAudioAdded?: (span: Span, audioPath: string, trackIndex?: number) => void;
+	onAudioAddedWithAttributes?: (region: AudioRegion) => void;
 	onAudioSpanChange?: (id: string, span: Span, trackIndex?: number) => void;
 	onAudioDelete?: (id: string) => void;
 	selectedAudioId?: string | null;
@@ -76,6 +80,7 @@ export function useTimelineEditorRuntime({
 	disableSuggestedZooms,
 	zoomRegions,
 	onZoomAdded,
+	onZoomAddedWithAttributes,
 	onZoomSuggested,
 	onZoomSpanChange,
 	onZoomDelete,
@@ -85,12 +90,14 @@ export function useTimelineEditorRuntime({
 	onTrimSpanChange,
 	clipRegions,
 	onClipSplit,
+	onClipAdded,
 	onClipSpanChange,
 	onClipDelete,
 	selectedClipId,
 	onSelectClip,
 	annotationRegions,
 	onAnnotationAdded,
+	onAnnotationAddedWithAttributes,
 	onAnnotationSpanChange,
 	onAnnotationDelete,
 	selectedAnnotationId,
@@ -99,6 +106,7 @@ export function useTimelineEditorRuntime({
 	onSpeedSpanChange,
 	audioRegions,
 	onAudioAdded,
+	onAudioAddedWithAttributes,
 	onAudioSpanChange,
 	onAudioDelete,
 	selectedAudioId,
@@ -156,6 +164,10 @@ export function useTimelineEditorRuntime({
 		allClipRegions: clipRegions,
 		allAnnotationRegions: annotationRegions,
 		allAudioRegions: audioRegions,
+		onZoomAddedWithAttributes,
+		onClipAdded,
+		onAnnotationAddedWithAttributes,
+		onAudioAddedWithAttributes,
 	});
 
 	useTimelineNormalization({
