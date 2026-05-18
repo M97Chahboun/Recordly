@@ -53,12 +53,14 @@ export interface TimelineEditorProps {
 	onTrimSpanChange?: (id: string, span: Span) => void;
 	clipRegions?: ClipRegion[];
 	onClipSplit?: (splitMs: number) => void;
+	onClipAdded?: (region: ClipRegion) => void;
 	onClipSpanChange?: (id: string, span: Span) => void;
 	onClipDelete?: (id: string) => void;
 	selectedClipId?: string | null;
 	onSelectClip?: (id: string | null) => void;
 	annotationRegions?: AnnotationRegion[];
 	onAnnotationAdded?: (span: Span, trackIndex?: number) => void;
+	onAnnotationAddedWithAttributes?: (region: AnnotationRegion) => void;
 	onAnnotationSpanChange?: (id: string, span: Span, trackIndex?: number) => void;
 	onAnnotationDelete?: (id: string) => void;
 	selectedAnnotationId?: string | null;
@@ -67,6 +69,7 @@ export interface TimelineEditorProps {
 	onSpeedSpanChange?: (id: string, span: Span) => void;
 	audioRegions?: AudioRegion[];
 	onAudioAdded?: (span: Span, audioPath: string, trackIndex?: number) => void;
+	onAudioAddedWithAttributes?: (region: AudioRegion) => void;
 	onAudioSpanChange?: (id: string, span: Span, trackIndex?: number) => void;
 	onAudioDelete?: (id: string) => void;
 	selectedAudioId?: string | null;
@@ -131,6 +134,7 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			disableSuggestedZooms = false,
 			zoomRegions,
 			onZoomAdded,
+			onZoomAddedWithAttributes,
 			onZoomSuggested,
 			onZoomSpanChange,
 			onZoomDelete,
@@ -140,12 +144,14 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			onTrimSpanChange,
 			clipRegions = [],
 			onClipSplit,
+			onClipAdded,
 			onClipSpanChange,
 			onClipDelete,
 			selectedClipId,
 			onSelectClip,
 			annotationRegions = [],
 			onAnnotationAdded,
+			onAnnotationAddedWithAttributes,
 			onAnnotationSpanChange,
 			onAnnotationDelete,
 			selectedAnnotationId,
@@ -154,6 +160,7 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			onSpeedSpanChange,
 			audioRegions = [],
 			onAudioAdded,
+			onAudioAddedWithAttributes,
 			onAudioSpanChange,
 			onAudioDelete,
 			selectedAudioId,
@@ -342,6 +349,7 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			disableSuggestedZooms,
 			zoomRegions,
 			onZoomAdded,
+			onZoomAddedWithAttributes,
 			onZoomSuggested,
 			onZoomSpanChange,
 			onZoomDelete,
@@ -351,12 +359,14 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			onTrimSpanChange,
 			clipRegions,
 			onClipSplit,
+			onClipAdded,
 			onClipSpanChange,
 			onClipDelete,
 			selectedClipId,
 			onSelectClip,
 			annotationRegions,
 			onAnnotationAdded,
+			onAnnotationAddedWithAttributes,
 			onAnnotationSpanChange,
 			onAnnotationDelete,
 			selectedAnnotationId,
@@ -365,6 +375,7 @@ const TimelineEditor = forwardRef<TimelineEditorHandle, TimelineEditorProps>(
 			onSpeedSpanChange,
 			audioRegions,
 			onAudioAdded,
+			onAudioAddedWithAttributes,
 			onAudioSpanChange,
 			onAudioDelete,
 			selectedAudioId,
